@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: smm_postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: smm_user
+      POSTGRES_PASSWORD: smm_password_secure_2026
+      POSTGRES_DB: smm_panel_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  backend:
+    build: ./backend
+    container_name: smm_fastapi_backend
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql://smm_user:smm_password_secure_2026@db:5432/smm_panel_db
+      - JWT_SECRET=super_secret_jwt_key_smm_panel_2026
+      - ALGORITHM=HS256
+      - ACCESS_TOKEN_EXPIRE_MINUTES=1440
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+
+  frontend:
+    build: ./frontend
+    container_name: smm_nextjs_frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
